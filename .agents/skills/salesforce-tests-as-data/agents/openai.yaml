@@ -1,0 +1,4 @@
+interface:
+  display_name: "Salesforce Tests as Data"
+  short_description: "Build data-driven Apex tests from static resources"
+  default_prompt: "Use $salesforce-tests-as-data to turn our shipping policy into executable examples and verify the threshold cases."

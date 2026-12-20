@@ -1,0 +1,15 @@
+case,feeCents,minutes,planned,reason,creditCents
+no-outage,5000,0,false,belowMinimum,0
+one-minute-short,5000,59,false,belowMinimum,0
+first-hour,5000,60,false,standard,500
+before-four-hours,5000,239,false,standard,500
+four-hours,5000,240,false,extended,1250
+maintenance-wins,15000,360,true,maintenance,0
+half-cent,5005,60,false,standard,501
+exact-cap,8000,240,false,extended,2000
+above-cap,8004,240,false,capped,2000
+longest-month,100000,44640,false,capped,2000
+negative-duration,5000,-1,false,invalid,0
+over-month,5000,44641,true,invalid,0
+zero-fee,0,60,false,invalid,0
+over-fee,100001,60,false,invalid,0

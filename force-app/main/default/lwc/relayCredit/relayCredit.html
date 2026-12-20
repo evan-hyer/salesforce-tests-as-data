@@ -1,0 +1,12 @@
+<template>
+    <lightning-card title="LTE service credit" icon-name="standard:service_contract">
+        <div class="slds-p-horizontal_medium" onchange={reset}>
+            <lightning-input name="fee" label="Monthly fee (USD)" type="number" value="50" min="0.01" max="1000" step="0.01" required></lightning-input>
+            <lightning-input name="duration" label="Outage minutes" type="number" value="240" min="0" max="44640" step="1" required></lightning-input>
+            <lightning-input name="planned" label="Scheduled maintenance" type="checkbox"></lightning-input>
+            <lightning-button label="Calculate credit" variant="brand" onclick={calculate}></lightning-button>
+            <p class="slds-m-top_medium slds-text-heading_medium" aria-live="polite">{message}</p>
+            <p>Estimate only. No account changes.</p>
+        </div>
+    </lightning-card>
+</template>
