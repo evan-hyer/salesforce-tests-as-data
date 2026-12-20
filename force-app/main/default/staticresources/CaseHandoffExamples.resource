@@ -1,0 +1,9 @@
+scenario,status,priority,initialOwner,clicks,outcome,finalOwner,callbacks,callbackOwner,due
+urgent,New,High,agent,1,routed,tier2,1,agent,today
+repeat-click,New,High,agent,2,alreadyRouted,tier2,1,agent,today
+normal,New,Medium,agent,1,standardPriority,agent,0,none,none
+low,New,Low,agent,1,standardPriority,agent,0,none,none
+resolved,Closed,High,agent,1,closed,agent,0,none,none
+in-queue,New,High,tier2,1,alreadyRouted,tier2,0,none,none
+closed-in-queue,Closed,High,tier2,1,closed,tier2,0,none,none
+other-team,New,High,other,1,notOwner,other,0,none,none

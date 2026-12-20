@@ -1,31 +1,40 @@
-# Relay | LTE credits in Salesforce
+# Service Cloud | Who calls the customer back?
 
-Give support agents a quote for one outage from a Lightning app or record page. The sample uses a fictional policy and performs no DML. All values are USD. No customer records are needed.
+A support agent sends a high-priority Case to Tier 2. The queue owns the investigation. The agent still owes the customer an update today. This Lightning record page action saves both commitments in one Salesforce transaction.
 
-[Read the article](ARTICLE.md) · [Review the examples](force-app/main/default/staticresources/RelayExamples.resource)
+[Read the walkthrough](ARTICLE.md) · [Review eight examples](force-app/main/default/staticresources/CaseHandoffExamples.resource) · [Reuse the agent skill](.agents/skills/salesforce-tests-as-data/SKILL.md)
 
-## Try it in a development org
+| Starting point | Case owner after handoff | Callback Tasks created |
+| --- | --- | --- |
+| Open, High, owned by agent | Support Tier 2 | One for the agent, due today |
+| Same handoff clicked twice | Support Tier 2 | One total |
+| Already in Tier 2 | Support Tier 2 | None |
+| Closed, lower priority or owned by another team | Unchanged | None |
 
-Use Salesforce CLI and an API 67.0-compatible scratch org or sandbox. Replace relay-dev with the alias for your authorized development org.
+## Validate without changing an org
 
-    sf project deploy start --source-dir force-app --target-org relay-dev --test-level RunSpecifiedTests --tests RelayExamplesTest --wait 20
-    sf org assign permset --name RelayAgent --target-org relay-dev
-    sf apex run test --tests RelayExamplesTest --target-org relay-dev --result-format human --wait 10
+Use Salesforce CLI and a development org supporting API 67.0. Substitute your alias for dev-org. The sample assumes standard Case statuses New and Closed, Phone origin, High/Medium/Low priorities and Not Started Tasks. Local automation may affect results.
 
-Expect one Apex test method exercising all 14 rows. In Lightning App Builder, add Relay LTE Credit to an app page, save and activate it for your test user. Calculate with the defaults ($50 and 240 minutes) and expect $12.50. Check scheduled maintenance and calculate again for $0.
+    sf project deploy start --dry-run --source-dir force-app --target-org dev-org --test-level RunSpecifiedTests --tests CaseHandoffTest --wait 10
 
-## Policy
+Expect two Apex test methods. One runs eight scenarios, the other rejects a missing Case ID. Run seven Lightning tests with Node.js 24 and npm.
 
-Accept 1–100000 cents and 0–44640 whole minutes. Reject invalid inputs before considering maintenance. Scheduled work and unplanned outages below an hour earn zero. Pay 10% from minute 60 and 25% from minute 240. Round half cents up and limit the credit to $20.
+    npm ci
+    npm test
 
-The static resource is plain CSV with no quoting. Use unique identifiers. The invalid reason expects an AuraHandledException. Never include subscriber data in the resource. Before production use, add incident verification, authorization for any billing actions and duplicate prevention.
+## Try it in Service Cloud
 
-[Explore the .NET implementation](https://github.com/evan-hyer/dotnet-tests-as-data) of the same 14 examples.
+1. In a disposable development org, run the command above without `--dry-run`. Assign access with `sf org assign permset --name CaseHandoffAgent --target-org dev-org`.
+2. In Setup → Queues, add Tier 2 staff to **Support Tier 2**. It ships without members. The permission set grants Apex class access only. Check that the agent can transfer Cases and create Tasks. Review Case visibility after transfer.
+3. In Lightning App Builder, add **Tier 2 Case Handoff** to a Case record page. Save and activate it for the test app.
+4. On a new High priority Case you own, click **Send to Tier 2**. Check the Case owner and your Tasks list. Refresh the activity timeline if needed. Repeat while Tier 2 owns it and check that no duplicate appears.
 
-## Reuse the agent skill
+This manual handoff does not dispatch through Omni-Channel or track entitlement milestones. A new handoff after reassignment to an agent can create a fresh callback.
 
-Copy the entire [salesforce-tests-as-data](.agents/skills/salesforce-tests-as-data/SKILL.md) folder into `.agents/skills/salesforce-tests-as-data/` in your own repository. Open a new Codex session there and try this prompt.
+## Reuse the skill
 
-> Use $salesforce-tests-as-data to test our shipping policy. Standard delivery costs $5.99 below $50 and is free at $50 or more. Local pickup always wins. Check both the amount and reason, show a failing boundary case, then rerun the clean suite.
+Copy the [salesforce-tests-as-data folder](.agents/skills/salesforce-tests-as-data/) into your project's `.agents/skills/` directory. Start a new Codex session there and try this prompt.
 
-The skill works independently of Relay. It guides the agent through choosing a test boundary, writing reviewable examples, running them and checking that a deliberate defect is detected.
+> Use $salesforce-tests-as-data to test our Case reopening flow. Cover an eligible reopen, a duplicate request and an unauthorized agent. Verify saved ownership, status and follow-up Tasks. Flag missing policy decisions.
+
+For a different test boundary, see the [.NET HTTP example](https://github.com/evan-hyer/dotnet-tests-as-data).

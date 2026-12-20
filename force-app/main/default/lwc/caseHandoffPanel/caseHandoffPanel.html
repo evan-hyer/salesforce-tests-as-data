@@ -1,0 +1,9 @@
+<template>
+    <lightning-card title="Tier 2 handoff" icon-name="standard:case">
+        <div class="slds-p-horizontal_medium">
+            <p class="slds-m-bottom_medium">Transfer an open High priority case you own to Support Tier 2. A callback task will stay with you, due today.</p>
+            <lightning-button label="Send to Tier 2" variant="brand" disabled={disabled} onclick={handoff}></lightning-button>
+            <p class="slds-m-top_small" role="status" aria-live="polite">{message}</p>
+        </div>
+    </lightning-card>
+</template>

@@ -5,7 +5,7 @@
       "default": true
     }
   ],
-  "name": "relay",
+  "name": "service-cloud-handoff",
   "namespace": "",
   "sourceApiVersion": "67.0"
 }

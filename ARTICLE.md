@@ -1,26 +1,37 @@
-# Test a Salesforce credit decision without creating a single Case
+# The Case moved to Tier 2. Who calls the customer?
 
-A support agent opens a Case. A subscriber is asking about four hours of lost LTE service. The agent needs to know whether that fourth hour moves the customer from a 10% credit to 25%. Creating an Account, a Contact and a Case in a test would bury the decision under setup work.
+At 4:45 p.m. a support agent promises an update before the end of the day. She transfers the Case and it disappears from **My Cases**. Where will she see her promise?
 
-[Matteo Vaccari’s Tests as data](https://martinfowler.com/articles/tests-as-data.html) suggests putting the customer’s examples where reviewers can read them directly. In this Salesforce project, the same file that a billing lead can review in GitHub deploys as a static resource.
+In this example the answer is **My Tasks**. The investigation belongs to the queue. The callback belongs to the agent. Checking only the Case owner would miss half the workflow.
 
-## Start with two nearly identical quotes
+## Review the handoff with a support lead
 
-From [RelayExamples](force-app/main/default/staticresources/RelayExamples.resource), compare the two rows around the cap.
+[Matteo Vaccari’s Tests as data](https://martinfowler.com/articles/tests-as-data.html) describes keeping customer expectations readable and independent of implementation details. Here the agreement lives in a [CSV static resource](force-app/main/default/staticresources/CaseHandoffExamples.resource). Compare three rows.
 
-    exact-cap,8000,240,false,extended,2000
-    above-cap,8004,240,false,capped,2000
+| Starting owner | Clicks | Last response | Final owner | New callbacks |
+| --- | --- | --- | --- | --- |
+| Agent | 1 | routed | Tier 2 | One, agent, today |
+| Agent | 2 | alreadyRouted | Tier 2 | One, agent, today |
+| Tier 2 | 1 | alreadyRouted | Tier 2 | None |
 
-The first customer pays $80. A quarter is exactly $20. The second pays $80.04. A quarter is $20.01, so the cap removes a cent. Both see $20, yet only the second agent should explain that the maximum reduced the quote. An assertion on the amount alone would miss that distinction.
+The last two scenarios return the same message. Only one should create a Task during the scenario. A test checking just the response could let a duplicate call slip through.
 
-## Test the method Lightning calls
+## Follow a click through Salesforce
 
-RelayExamplesTest reads the resource once, checks the header and case names, then calls RelayController.calculate for every row. It compares the reason and integer cents. An invalid row must trigger the handled exception. Unexpected exceptions fail the test. There is no HTTP status column because this boundary is an Apex method.
+The [Lightning panel](force-app/main/default/lwc/caseHandoffPanel/caseHandoffPanel.js) passes the record ID to [Apex](force-app/main/default/classes/CaseHandoff.cls). Apex locks the Case and reads its current state. Someone may have changed ownership since the page loaded. Closed Cases take precedence, followed by Cases already in Tier 2, ownership and priority.
 
-Try changing the cap comparison in RelayController from `> 2000` to `>= 2000`. Run the deployment command in the [README](README.md) against a disposable development org. Expect exact-cap to report extended versus capped. Restore the original comparison and deploy again.
+For an eligible Case, Apex links a Task through WhatId, assigning the original owner and today’s date. It then transfers the Case in the same transaction. An unhandled transfer failure rolls back the Task. User-mode operations enforce record and field access. The button disables while the request is pending.
 
-## Keep the review honest
+The repeat test makes sequential calls. It does not simulate competing database transactions. Once a Case returns to an agent, another escalation counts as a new handoff. A team wanting one callback per incident would need a durable way to identify that incident.
 
-Ask an AI assistant to refactor only the controller. Inspect the resource and test class diff separately if either changes. For an actual policy revision, have support propose the affected rows first. Run them against the prior rule to confirm the intended difference. Require review for the resource and harness in your repository rules.
+## Make a real regression visible
 
-An Apex test cannot prove that a user has class access or that the Lightning component formats cents correctly. Sign in as a test agent, calculate the default quote and then edit its duration. Check that the old quote disappears. If the app later posts credits, add a separate scenario that submits the same incident twice and checks the resulting billing records.
+Run the [validation command](README.md#validate-without-changing-an-org). In a disposable copy change the Task due date from `Date.today()` to `Date.today().addDays(1)`. Leave the table untouched and validate again. In a trial run the urgent scenario reported December 20 as expected and December 21 as actual. The Case transfer alone would have looked correct.
+
+The [Apex runner](force-app/main/default/classes/CaseHandoffTest.cls) resolves symbolic owners to Salesforce IDs, inserts Cases together, runs the action and queries the saved records with their Tasks. It checks the original status and priority alongside the final owner, callback count, assignee and deadline. The [Lightning tests](force-app/main/default/lwc/caseHandoffPanel/__tests__/caseHandoffPanel.test.js) separately check what agents see when a request fails or they switch Cases.
+
+## Change the policy deliberately
+
+Suppose a supervisor proposes next-day callbacks. Does that mean tomorrow or the next business day? A Friday handoff makes the distinction concrete. The table supports tomorrow as a calendar day. Business hours and holidays would require a calendar fixture and additional examples.
+
+Review the revised rows first. Run them against the old behavior, then change the action and Lightning copy. Keep runner edits separate so reviewers can see whether the new expectation was enforced. The [agent skill](.agents/skills/salesforce-tests-as-data/SKILL.md) carries this approach into other Salesforce projects.
