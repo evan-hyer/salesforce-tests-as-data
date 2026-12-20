@@ -1,11 +1,12 @@
 import { createElement } from 'lwc';
+import { setImmediate } from 'timers';
 import Panel from 'c/caseHandoffPanel';
 import escalate from '@salesforce/apex/CaseHandoff.escalate';
 import { notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
 
 jest.mock('@salesforce/apex/CaseHandoff.escalate', () => ({ default: jest.fn() }), { virtual: true });
 
-const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+const flush = () => new Promise(resolve => setImmediate(resolve));
 function mount() {
     const panel = createElement('c-case-handoff-panel', { is: Panel });
     panel.recordId = 'case-a';
@@ -76,4 +77,25 @@ it('does not show an earlier Case result after navigation', async () => {
     await flush();
     expect(status()).toContain('closed');
     expect(notifyRecordUpdateAvailable).toHaveBeenCalledWith([{ recordId: 'case-a' }]);
+});
+
+it('does not submit without a Case context', async () => {
+    const { panel, button } = mount();
+    panel.recordId = undefined;
+    await Promise.resolve();
+    expect(button.disabled).toBe(true);
+    button.click();
+    expect(escalate).not.toHaveBeenCalled();
+});
+
+it('distinguishes refresh failure from transfer failure', async () => {
+    escalate.mockResolvedValueOnce('routed');
+    notifyRecordUpdateAvailable.mockRejectedValueOnce(new Error('cache unavailable'));
+    const { button, status } = mount();
+    button.click();
+    await flush();
+    expect(status()).toContain('Sent to Tier 2');
+    expect(status()).toContain('Refresh the page');
+    expect(button.disabled).toBe(false);
+    expect(escalate).toHaveBeenCalledTimes(1);
 });
